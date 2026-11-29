@@ -20,13 +20,13 @@ function docCsv(txt) {
   const dong = txt.replace(/\r/g, '').split('\n').filter(x => x.trim());
   const tach = l => { const o = []; let cur = '', q = false; for (const c of l) { if (c === '"') q = !q; else if (c === ',' && !q) { o.push(cur); cur = ''; } else cur += c; } o.push(cur); return o.map(x => x.trim()); };
   const dau = tach(dong.shift() || '').map(x => boDau(x));
-  const iTk = dau.findIndex(x => /tiktok|link|tai ?khoan|kenh/.test(x)), iNhom = dau.findIndex(x => /nhom|team|sale/.test(x));
+  const iTk = dau.findIndex(x => /tiktok|link|tai ?khoan|kenh/.test(x)), iNhom = dau.findIndex(x => /nhom|team|sale/.test(x)), iTen = dau.findIndex(x => /^ten$|ho ?va ?ten|hoten/.test(x));
   if (iTk < 0) throw new Error('File danh sach thieu cot "tiktok"');
   const ds = new Map();
   for (const l of dong) {
     const c = tach(l), raw = c[iTk] || '';
     const h = ((raw.match(/tiktok\.com\/@([^\/?#\s]+)/i) || raw.match(/^@?([\w.]+)$/) || [])[1] || '').toLowerCase();
-    if (h) ds.set(h, (iNhom >= 0 ? c[iNhom] : '') || 'Chưa có nhóm');
+    if (h) ds.set(h, { nhom: (iNhom >= 0 ? c[iNhom] : '') || 'Chưa có nhóm', ten: iTen >= 0 ? c[iTen] : '' });
   }
   return ds;
 }
@@ -78,7 +78,7 @@ const hangDoi = tatCa.sort((a, b) => ((tkCu[a] || {}).quet || '') < ((tkCu[b] ||
 console.log('Khu vuc', CH.khuVuc, '| #' + CH.hashtag, '|', tatCa.length, 'tai khoan, luot nay quet', hangDoi.length);
 const video = new Map((CU.video || []).map(v => [v.id, v]));
 const taiKhoan = {};
-tatCa.forEach(h => taiKhoan[h] = { nhom: ds.get(h), quet: (tkCu[h] || {}).quet || '', ok: (tkCu[h] || {}).ok || 0, loi: (tkCu[h] || {}).loi || '' });
+tatCa.forEach(h => taiKhoan[h] = { nhom: ds.get(h).nhom, ten: ds.get(h).ten, quet: (tkCu[h] || {}).quet || '', ok: (tkCu[h] || {}).ok || 0, loi: (tkCu[h] || {}).loi || '' });
 let ok = 0, i = 0;
 await Promise.all(Array.from({ length: CH.soLuongSongSong || 3 }, async () => {
   while (i < hangDoi.length) {
