@@ -97,9 +97,22 @@ await Promise.all(Array.from({ length: CH.soLuongSongSong || 3 }, async () => {
 }));
 if (!GIA && hangDoi.length && ok === 0) { console.error('Khong doc duoc tai khoan nao (co the TikTok dang chan) -> giu nguyen so cu'); process.exit(1); }
 if (ok < hangDoi.length * 0.5) console.log('::warning::Chi doc duoc ' + ok + '/' + hangDoi.length + ' tai khoan');
+// Luu tong theo thang (view/like/video) rieng, khong bi xoa khi video qua han giuSoNgay -> dung de so sanh nhieu thang
+const LS = { ...(CU.lichSu || {}) };
+const moiTinh = {};
+for (const v of video.values()) {
+  if (!v.t || !taiKhoan[v.h]) continue;
+  const m = v.d.slice(0, 7);
+  const g = moiTinh[m] || (moiTinh[m] = { view: 0, like: 0, cmt: 0, share: 0, video: 0 });
+  g.view += v.n; g.like += v.l; g.cmt += v.c; g.share += v.s; g.video++;
+}
+for (const m of Object.keys(moiTinh)) {
+  const cu = LS[m] || { view: 0, like: 0, cmt: 0, share: 0, video: 0 }, mo = moiTinh[m];
+  LS[m] = { view: Math.max(cu.view, mo.view), like: Math.max(cu.like, mo.like), cmt: Math.max(cu.cmt, mo.cmt), share: Math.max(cu.share, mo.share), video: Math.max(cu.video, mo.video) };
+}
 const moc = ngayVN(Date.now() - (CH.giuSoNgay || 62) * 86400e3);
 const conLai = [...video.values()].filter(v => v.d >= moc && taiKhoan[v.h]).sort((a, b) => (a.d < b.d ? 1 : -1));
-const kq = { mau: 'kenh-pg@1', khuVuc: CH.khuVuc, hashtag: CH.hashtag, capNhat: new Date().toISOString(), docDuoc: ok, luotNay: hangDoi.length, taiKhoan, video: conLai, secUid: SEC };
+const kq = { mau: 'kenh-pg@1', khuVuc: CH.khuVuc, hashtag: CH.hashtag, capNhat: new Date().toISOString(), docDuoc: ok, luotNay: hangDoi.length, taiKhoan, video: conLai, lichSu: LS, secUid: SEC };
 fs.mkdirSync('data', { recursive: true });
 fs.writeFileSync(OUT, JSON.stringify(kq));
 console.log('Xong: doc duoc', ok + '/' + hangDoi.length, 'tai khoan ·', conLai.length, 'video trong', CH.giuSoNgay || 62, 'ngay');
